@@ -3,28 +3,18 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>나만의 맛집 노트</title>
+    <title>나만의 맛집 노트 (로컬버전)</title>
     
-    <!-- 1. 스타일 및 라이브러리 로드 (Tailwind, React, Firebase) -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
     <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
     <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
     
-    <!-- Firebase SDKs -->
-    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
-
     <style>
-        /* 모바일 안전 영역 및 스크롤바 숨김 처리 */
         .pb-safe { padding-bottom: env(safe-area-inset-bottom, 20px); }
         .scrollbar-hide::-webkit-scrollbar { display: none; }
         .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
-        @keyframes fade-in {
-            from { opacity: 0; transform: scale(0.95); }
-            to { opacity: 1; transform: scale(1); }
-        }
+        @keyframes fade-in { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
         .animate-fade-in { animation: fade-in 0.2s ease-out forwards; }
         body { -webkit-tap-highlight-color: transparent; }
     </style>
@@ -33,129 +23,23 @@
     <div id="root"></div>
 
     <script type="text/babel">
-        // --- Firebase 설정 로직 수정 (미리보기 및 배포 겸용) ---
-        let firebaseConfig;
-        let appId = 'default-app-id';
-
-        // 1. 현재 미리보기 환경인지 확인 (자동 설정)
-        if (typeof __firebase_config !== 'undefined') {
-            firebaseConfig = JSON.parse(__firebase_config);
-            if (typeof __app_id !== 'undefined') appId = __app_id;
-        } else {
-            // 2. 깃허브 등 외부 배포용 설정 (사용자 제공 설정 적용됨)
-            firebaseConfig = {
-                apiKey: "AIzaSyDKE3PahXTbeQsybOtNvq2AruLEyRm0IB8",
-                authDomain: "food-c20bd.firebaseapp.com",
-                projectId: "food-c20bd",
-                storageBucket: "food-c20bd.firebasestorage.app",
-                messagingSenderId: "611946850338",
-                appId: "1:611946850338:web:b3935079196c826967027b",
-                measurementId: "G-LZZSV8V187"
-            };
-        }
-        // ----------------------------------------------------
-
-        // Firebase 초기화 (설정이 유효한지 확인 후 실행)
-        if (firebaseConfig && firebaseConfig.apiKey !== "여기에_API_KEY_를_넣으세요") {
-            try {
-                if (!firebase.apps.length) {
-                    firebase.initializeApp(firebaseConfig);
-                }
-            } catch (e) {
-                console.error("Firebase Init Error:", e);
-            }
-        } else {
-            console.warn("Firebase 설정이 완료되지 않았습니다. 코드를 수정하여 설정을 입력해주세요.");
-        }
-
-        const auth = firebase.apps.length ? firebase.auth() : null;
-        const db = firebase.apps.length ? firebase.firestore() : null;
-
-        // React Hooks 및 변수 추출
         const { useState, useEffect, useMemo, useRef } = React;
 
         // --- 아이콘 컴포넌트 ---
-        const IconStar = ({ size = 20, className = "" }) => (
-            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
-                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-            </svg>
-        );
-        const IconTrash = ({ size = 20, className = "" }) => (
-            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
-                <polyline points="3 6 5 6 21 6" />
-                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-                <line x1="10" y1="11" x2="10" y2="17" />
-                <line x1="14" y1="11" x2="14" y2="17" />
-            </svg>
-        );
-        const IconUtensils = ({ size = 24, className = "" }) => (
-            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
-                <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2" />
-                <path d="M7 2v20" />
-                <path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7" />
-            </svg>
-        );
-        const IconPlus = ({ size = 24, className = "" }) => (
-            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
-                <line x1="12" y1="5" x2="12" y2="19" />
-                <line x1="5" y1="12" x2="19" y2="12" />
-            </svg>
-        );
-        const IconMapPin = ({ size = 20, className = "" }) => (
-            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
-                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
-                <circle cx="12" cy="10" r="3" />
-            </svg>
-        );
-        const IconTrophy = ({ size = 20, className = "" }) => (
-            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
-                <path d="M8 21h8m-4-9v9" />
-                <path d="M12 17a8 8 0 0 0 8-8V2H4v7a8 8 0 0 0 8 8z" />
-                <path d="M2 9h2a2 2 0 0 1 0 4H2V9zm20 0h-2a2 2 0 0 1 0 4h2V9z" />
-            </svg>
-        );
-        const IconList = ({ size = 20, className = "" }) => (
-            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
-                <line x1="8" y1="6" x2="21" y2="6" />
-                <line x1="8" y1="12" x2="21" y2="12" />
-                <line x1="8" y1="18" x2="21" y2="18" />
-                <line x1="3" y1="6" x2="3.01" y2="6" />
-                <line x1="3" y1="12" x2="3.01" y2="12" />
-                <line x1="3" y1="18" x2="3.01" y2="18" />
-            </svg>
-        );
-        const IconX = ({ size = 24, className = "" }) => (
-            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
-                <line x1="18" y1="6" x2="6" y2="18" />
-                <line x1="6" y1="6" x2="18" y2="18" />
-            </svg>
-        );
-        const IconCamera = ({ size = 20, className = "" }) => (
-            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
-                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
-                <circle cx="12" cy="13" r="4" />
-            </svg>
-        );
-        const IconLock = ({ size = 20, className = "" }) => (
-            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
-                <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-            </svg>
-        );
-        const IconLogOut = ({ size = 20, className = "" }) => (
-            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
-                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-                <polyline points="16 17 21 12 16 7" />
-                <line x1="21" y1="12" x2="9" y2="12" />
-            </svg>
-        );
-        const IconAlert = ({ size = 24, className = "" }) => (
-            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
-                <circle cx="12" cy="12" r="10" />
-                <line x1="12" y1="8" x2="12" y2="12" />
-                <line x1="12" y1="16" x2="12.01" y2="16" />
-            </svg>
-        );
+        const IconStar = ({ size = 20, className = "" }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" /></svg>;
+        const IconTrash = ({ size = 20, className = "" }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><polyline points="3 6 5 6 21 6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /><line x1="10" y1="11" x2="10" y2="17" /><line x1="14" y1="11" x2="14" y2="17" /></svg>;
+        const IconEdit = ({ size = 20, className = "" }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" /><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" /></svg>;
+        const IconUtensils = ({ size = 24, className = "" }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2" /><path d="M7 2v20" /><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7" /></svg>;
+        const IconPlus = ({ size = 24, className = "" }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>;
+        const IconMapPin = ({ size = 20, className = "" }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" /><circle cx="12" cy="10" r="3" /></svg>;
+        const IconTrophy = ({ size = 20, className = "" }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M8 21h8m-4-9v9" /><path d="M12 17a8 8 0 0 0 8-8V2H4v7a8 8 0 0 0 8 8z" /><path d="M2 9h2a2 2 0 0 1 0 4H2V9zm20 0h-2a2 2 0 0 1 0 4h2V9z" /></svg>;
+        const IconList = ({ size = 20, className = "" }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><line x1="8" y1="6" x2="21" y2="6" /><line x1="8" y1="12" x2="21" y2="12" /><line x1="8" y1="18" x2="21" y2="18" /><line x1="3" y1="6" x2="3.01" y2="6" /><line x1="3" y1="12" x2="3.01" y2="12" /><line x1="3" y1="18" x2="3.01" y2="18" /></svg>;
+        const IconX = ({ size = 24, className = "" }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>;
+        const IconCamera = ({ size = 20, className = "" }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" /><circle cx="12" cy="13" r="4" /></svg>;
+        const IconSettings = ({ size = 20, className = "" }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>;
+        const IconCopy = ({ size = 20, className = "" }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>;
+        const IconDownload = ({ size = 20, className = "" }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>;
+        const IconAlert = ({ size = 20, className = "" }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>;
 
         // --- 별점 컴포넌트 ---
         const StarRating = ({ rating, setRating, editable = false, size = 20, label = "" }) => {
@@ -165,402 +49,368 @@
                     {label && <span className="text-xs font-medium text-gray-500 w-10">{label}</span>}
                     <div className="flex space-x-0.5">
                         {[...Array(5)].map((_, index) => {
-                            const starValue = index + 1;
-                            const isFilled = starValue <= (hover || rating);
-                            return (
-                                <button
-                                    type="button"
-                                    key={index}
-                                    disabled={!editable}
-                                    className={`${editable ? 'cursor-pointer' : 'cursor-default'} focus:outline-none`}
-                                    onClick={() => editable && setRating(starValue)}
-                                    onMouseEnter={() => editable && setHover(starValue)}
-                                    onMouseLeave={() => editable && setHover(rating)}
-                                >
-                                    <IconStar size={size} className={`${isFilled ? "fill-yellow-400 text-yellow-400" : "text-gray-200"} transition-colors duration-150`} />
-                                </button>
-                            );
+                            const starValue = index + 1; const isFilled = starValue <= (hover || rating);
+                            return <button key={index} type="button" disabled={!editable} className={`${editable ? 'cursor-pointer' : 'cursor-default'} focus:outline-none`} onClick={() => editable && setRating(starValue)} onMouseEnter={() => editable && setHover(starValue)} onMouseLeave={() => editable && setHover(rating)}><IconStar size={size} className={`${isFilled ? "fill-yellow-400 text-yellow-400" : "text-gray-200"} transition-colors duration-150`} /></button>;
                         })}
                     </div>
                 </div>
             );
         };
 
-        // --- 로그인 화면 컴포넌트 ---
-        const LoginScreen = ({ onLogin }) => {
-            const [inputId, setInputId] = useState("");
-            const handleLogin = (e) => {
-                e.preventDefault();
-                if (inputId.trim().length < 4) {
-                    alert("아이디를 4글자 이상 입력해주세요.");
-                    return;
-                }
-                onLogin(inputId.trim());
-            };
+        // --- 커스텀 확인 모달 ---
+        const ConfirmModal = ({ isOpen, onClose, onConfirm, title, message, isDangerous = false }) => {
+            if (!isOpen) return null;
             return (
-                <div className="min-h-screen bg-orange-50 flex flex-col items-center justify-center p-6">
-                    <div className="bg-white p-8 rounded-3xl shadow-xl w-full max-w-sm text-center border-2 border-orange-100">
-                        <div className="bg-orange-100 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6">
-                            <IconUtensils size={40} className="text-orange-500" />
+                <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fade-in">
+                    <div className="bg-white rounded-2xl w-full max-w-sm shadow-2xl p-6 text-center">
+                        <div className={`w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-4 ${isDangerous ? 'bg-red-100' : 'bg-blue-100'}`}>
+                            {isDangerous ? <IconTrash size={24} className="text-red-500" /> : <IconAlert size={24} className="text-blue-500" />}
                         </div>
-                        <h1 className="text-2xl font-bold text-gray-800 mb-2">나만의 맛집 노트</h1>
-                        <p className="text-sm text-gray-500 mb-8">
-                            기억하고 싶은 나만의 아이디를 입력하세요.<br/>
-                            <span className="text-orange-400 text-xs">같은 기기에서는 자동으로 로그인됩니다.</span>
-                        </p>
-                        <form onSubmit={handleLogin} className="space-y-4">
-                            <div className="relative">
-                                <IconLock className="absolute left-4 top-3.5 text-gray-400" size={20} />
-                                <input type="text" value={inputId} onChange={(e) => setInputId(e.target.value)} placeholder="예: matzip-king-123" className="w-full pl-12 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-orange-500 outline-none font-bold text-gray-700" />
-                            </div>
-                            <button type="submit" className="w-full bg-orange-500 text-white font-bold py-3.5 rounded-xl hover:bg-orange-600 hover:shadow-lg transform active:scale-[0.98] transition-all">노트 시작하기</button>
-                        </form>
+                        <h3 className="text-lg font-bold text-gray-800 mb-2">{title}</h3>
+                        <p className="text-gray-500 text-sm mb-6 whitespace-pre-wrap">{message}</p>
+                        <div className="flex gap-3">
+                            <button onClick={onClose} className="flex-1 py-3 bg-gray-100 text-gray-700 rounded-xl font-bold hover:bg-gray-200 transition-colors">취소</button>
+                            <button onClick={onConfirm} className={`flex-1 py-3 text-white rounded-xl font-bold shadow-md transition-colors ${isDangerous ? 'bg-red-500 hover:bg-red-600' : 'bg-blue-500 hover:bg-blue-600'}`}>확인</button>
+                        </div>
                     </div>
                 </div>
             );
         };
 
-        // --- 리뷰 작성 모달 ---
-        const ReviewModal = ({ isOpen, onClose, onSubmit, isSubmitting }) => {
-            const [name, setName] = useState("");
-            const [location, setLocation] = useState("");
-            const [memo, setMemo] = useState("");
-            const [rating, setRating] = useState(0);
-            const [ratingTaste, setRatingTaste] = useState(0);
-            const [ratingPrice, setRatingPrice] = useState(0);
-            const [ratingService, setRatingService] = useState(0);
-            const [image, setImage] = useState(null);
+        // --- 커스텀 알림 모달 ---
+        const AlertModal = ({ isOpen, onClose, message }) => {
+            if (!isOpen) return null;
+            return (
+                <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fade-in">
+                    <div className="bg-white rounded-2xl w-full max-w-sm shadow-2xl p-6 text-center">
+                        <div className="w-12 h-12 bg-orange-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                            <IconAlert size={24} className="text-orange-500" />
+                        </div>
+                        <p className="text-gray-800 font-medium mb-6">{message}</p>
+                        <button onClick={onClose} className="w-full py-3 bg-orange-500 text-white rounded-xl font-bold hover:bg-orange-600 transition-colors">확인</button>
+                    </div>
+                </div>
+            );
+        };
+
+        // --- 데이터 백업/복구 모달 ---
+        const DataSettingsModal = ({ isOpen, onClose, reviews, setReviews, showAlert, showConfirm }) => {
+            const [jsonInput, setJsonInput] = useState("");
+            
+            if (!isOpen) return null;
+
+            const handleCopy = () => {
+                const dataStr = JSON.stringify(reviews);
+                const textArea = document.createElement("textarea");
+                textArea.value = dataStr;
+                document.body.appendChild(textArea);
+                textArea.select();
+                try {
+                    document.execCommand('copy');
+                    showAlert("데이터가 복사되었습니다!");
+                } catch (err) {
+                    showAlert("복사에 실패했습니다.");
+                }
+                document.body.removeChild(textArea);
+            };
+
+            const handleImport = () => {
+                if (!jsonInput.trim()) return;
+                try {
+                    const parsed = JSON.parse(jsonInput);
+                    if (Array.isArray(parsed)) {
+                        showConfirm(
+                            "데이터 가져오기",
+                            "기존 데이터에 덮어쓰시겠습니까?\n(기존 데이터는 사라집니다)",
+                            () => {
+                                setReviews(parsed);
+                                localStorage.setItem('my_food_reviews', JSON.stringify(parsed));
+                                showAlert("데이터 복구 완료!");
+                                onClose();
+                            },
+                            true
+                        );
+                    } else {
+                        showAlert("올바르지 않은 데이터 형식입니다.");
+                    }
+                } catch (e) {
+                    showAlert("데이터 형식이 잘못되었습니다.");
+                }
+            };
+
+            return (
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fade-in">
+                    <div className="bg-white rounded-2xl w-full max-w-md shadow-2xl overflow-hidden max-h-[90vh] overflow-y-auto">
+                        <div className="p-4 border-b border-gray-100 flex justify-between items-center bg-gray-50">
+                            <h2 className="text-lg font-bold text-gray-800 flex items-center gap-2"><IconSettings size={20} /> 데이터 관리</h2>
+                            <button onClick={onClose} className="p-2 bg-white rounded-full border border-gray-200 hover:bg-gray-100"><IconX size={20} /></button>
+                        </div>
+                        <div className="p-6 space-y-8">
+                            <div className="space-y-2">
+                                <h3 className="font-bold text-orange-600 flex items-center gap-2"><IconCopy size={18}/> 데이터 내보내기</h3>
+                                <div className="p-3 bg-gray-100 rounded-lg text-xs break-all h-20 overflow-y-auto text-gray-500 select-all border border-gray-200 font-mono">
+                                    {JSON.stringify(reviews)}
+                                </div>
+                                <button onClick={handleCopy} className="w-full py-3 bg-gray-800 text-white rounded-xl font-bold hover:bg-gray-900 transition-colors flex items-center justify-center gap-2 text-sm">
+                                    <IconCopy size={16} /> 전체 데이터 복사하기
+                                </button>
+                            </div>
+                            <hr className="border-gray-100" />
+                            <div className="space-y-2">
+                                <h3 className="font-bold text-blue-600 flex items-center gap-2"><IconDownload size={18}/> 데이터 가져오기</h3>
+                                <textarea 
+                                    value={jsonInput}
+                                    onChange={(e) => setJsonInput(e.target.value)}
+                                    placeholder='여기에 데이터 코드를 붙여넣으세요...'
+                                    className="w-full p-3 bg-white border border-gray-300 rounded-xl text-xs h-24 focus:ring-2 focus:ring-blue-500 outline-none resize-none font-mono"
+                                />
+                                <button onClick={handleImport} className="w-full py-3 bg-blue-500 text-white rounded-xl font-bold hover:bg-blue-600 transition-colors text-sm">
+                                    데이터 불러오기
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        // --- 리뷰 작성/수정 모달 ---
+        const ReviewModal = ({ isOpen, onClose, onSubmit, initialData, isSubmitting, showAlert }) => {
+            const [name, setName] = useState(""); 
+            const [location, setLocation] = useState(""); 
+            const [memo, setMemo] = useState(""); 
+            const [rating, setRating] = useState(0); 
+            const [ratingTaste, setRatingTaste] = useState(0); 
+            const [ratingPrice, setRatingPrice] = useState(0); 
+            const [ratingService, setRatingService] = useState(0); 
+            const [image, setImage] = useState(null); 
             const fileInputRef = useRef(null);
+
+            useEffect(() => {
+                if (isOpen) {
+                    if (initialData) {
+                        setName(initialData.name);
+                        setLocation(initialData.location);
+                        setMemo(initialData.memo);
+                        setRating(initialData.rating);
+                        setRatingTaste(initialData.ratingTaste);
+                        setRatingPrice(initialData.ratingPrice);
+                        setRatingService(initialData.ratingService);
+                        setImage(initialData.image);
+                    } else {
+                        setName(""); setLocation(""); setMemo(""); setRating(0); 
+                        setRatingTaste(0); setRatingPrice(0); setRatingService(0); setImage(null);
+                    }
+                }
+            }, [isOpen, initialData]);
 
             if (!isOpen) return null;
 
-            const handleSubmit = (e) => {
-                e.preventDefault();
-                if (!name.trim() || rating === 0) {
-                    alert("식당 이름과 총점은 필수입니다.");
-                    return;
-                }
-                onSubmit({ name, location, memo, rating, ratingTaste, ratingPrice, ratingService, image });
-                setName(""); setLocation(""); setMemo(""); setImage(null);
-                setRating(0); setRatingTaste(0); setRatingPrice(0); setRatingService(0);
+            const handleSubmit = (e) => { 
+                e.preventDefault(); 
+                if (!name.trim() || rating === 0) { 
+                    showAlert("식당 이름과 총점은 필수입니다."); 
+                    return; 
+                } 
+                onSubmit({ name, location, memo, rating, ratingTaste, ratingPrice, ratingService, image }); 
             };
 
             const handleImageChange = (e) => {
-                const file = e.target.files[0];
-                if (!file) return;
-                if (!file.type.match('image.*')) { alert("이미지 파일만 가능합니다."); return; }
-                const reader = new FileReader();
-                reader.readAsDataURL(file);
-                reader.onload = (event) => {
-                    const img = new Image();
-                    img.src = event.target.result;
-                    img.onload = () => {
-                        const canvas = document.createElement('canvas');
-                        const MAX_WIDTH = 600;
-                        let width = img.width; let height = img.height;
-                        if (width > MAX_WIDTH) { height *= MAX_WIDTH / width; width = MAX_WIDTH; }
-                        canvas.width = width; canvas.height = height;
-                        const ctx = canvas.getContext('2d');
-                        ctx.drawImage(img, 0, 0, width, height);
-                        setImage(canvas.toDataURL('image/jpeg', 0.7));
-                    };
-                };
+                const file = e.target.files[0]; if (!file) return; if (!file.type.match('image.*')) { showAlert("이미지 파일만 가능합니다."); return; }
+                const reader = new FileReader(); reader.readAsDataURL(file);
+                reader.onload = (event) => { const img = new Image(); img.src = event.target.result; img.onload = () => { const canvas = document.createElement('canvas'); const MAX_WIDTH = 600; let width = img.width; let height = img.height; if (width > MAX_WIDTH) { height *= MAX_WIDTH / width; width = MAX_WIDTH; } canvas.width = width; canvas.height = height; const ctx = canvas.getContext('2d'); ctx.drawImage(img, 0, 0, width, height); setImage(canvas.toDataURL('image/jpeg', 0.7)); }; };
             };
 
             return (
                 <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fade-in">
                     <div className="bg-white rounded-2xl w-full max-w-md shadow-2xl max-h-[90vh] overflow-y-auto">
                         <div className="p-4 border-b border-gray-100 flex justify-between items-center sticky top-0 bg-white z-10">
-                            <h2 className="text-lg font-bold text-gray-800">맛집 기록하기</h2>
+                            <h2 className="text-lg font-bold text-gray-800">{initialData ? '맛집 기록 수정' : '맛집 기록하기'}</h2>
                             <button onClick={onClose} className="p-2 bg-gray-100 rounded-full hover:bg-gray-200"><IconX size={20} /></button>
                         </div>
                         <form onSubmit={handleSubmit} className="p-6 space-y-6">
                             <div className="space-y-4">
-                                <div>
-                                    <label className="block text-sm font-bold text-gray-700 mb-1">식당 이름 <span className="text-red-500">*</span></label>
-                                    <input type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="예: 맛있는 국밥집" className="w-full p-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-orange-500 outline-none" />
-                                </div>
-                                <div>
-                                    <label className="block text-sm font-bold text-gray-700 mb-1">위치</label>
-                                    <div className="relative">
-                                        <IconMapPin size={16} className="absolute left-3 top-3.5 text-gray-400" />
-                                        <input type="text" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="예: 강남역 1번 출구" className="w-full p-3 pl-9 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-orange-500 outline-none" />
-                                    </div>
-                                </div>
+                                <div><label className="block text-sm font-bold text-gray-700 mb-1">식당 이름 <span className="text-red-500">*</span></label><input type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="예: 맛있는 국밥집" className="w-full p-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-orange-500 outline-none" /></div>
+                                <div><label className="block text-sm font-bold text-gray-700 mb-1">위치</label><div className="relative"><IconMapPin size={16} className="absolute left-3 top-3.5 text-gray-400" /><input type="text" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="예: 강남역 1번 출구" className="w-full p-3 pl-9 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-orange-500 outline-none" /></div></div>
                             </div>
                             <div className="bg-orange-50 p-4 rounded-xl space-y-3">
-                                <div className="flex items-center justify-between pb-2 border-b border-orange-200">
-                                    <span className="font-bold text-gray-800">총점 (메인)</span>
-                                    <StarRating rating={rating} setRating={setRating} editable={true} size={24} />
-                                </div>
+                                <div className="flex items-center justify-between pb-2 border-b border-orange-200"><span className="font-bold text-gray-800">총점 (메인)</span><StarRating rating={rating} setRating={setRating} editable={true} size={24} /></div>
                                 <div className="pt-2 space-y-2">
                                     <div className="flex justify-between items-center"><StarRating rating={ratingTaste} setRating={setRatingTaste} editable={true} label="맛" size={18} /></div>
                                     <div className="flex justify-between items-center"><StarRating rating={ratingPrice} setRating={setRatingPrice} editable={true} label="가격" size={18} /></div>
                                     <div className="flex justify-between items-center"><StarRating rating={ratingService} setRating={setRatingService} editable={true} label="서비스" size={18} /></div>
                                 </div>
                             </div>
-                            <div>
-                                <label className="block text-sm font-bold text-gray-700 mb-1">메모</label>
-                                <textarea value={memo} onChange={(e) => setMemo(e.target.value)} placeholder="자유롭게 기록하세요." rows="3" className="w-full p-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-orange-500 outline-none resize-none" />
-                            </div>
+                            <div><label className="block text-sm font-bold text-gray-700 mb-1">메모</label><textarea value={memo} onChange={(e) => setMemo(e.target.value)} placeholder="자유롭게 기록하세요." rows="3" className="w-full p-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-orange-500 outline-none resize-none" /></div>
                             <div>
                                 <label className="block text-sm font-bold text-gray-700 mb-2">사진 첨부</label>
-                                <div onClick={() => fileInputRef.current?.click()} className="relative w-full h-40 bg-gray-50 border-2 border-dashed border-gray-300 rounded-xl flex flex-col items-center justify-center cursor-pointer hover:bg-orange-50 hover:border-orange-300 overflow-hidden group">
-                                    {image ? (
-                                        <>
-                                            <img src={image} alt="Preview" className="w-full h-full object-cover" />
-                                            <div className="absolute inset-0 bg-black/20 group-hover:bg-black/40 flex items-center justify-center"><p className="text-white font-medium opacity-0 group-hover:opacity-100">사진 변경하기</p></div>
-                                        </>
-                                    ) : (
-                                        <>
-                                            <div className="w-12 h-12 bg-orange-100 rounded-full flex items-center justify-center mb-2"><IconCamera size={24} className="text-orange-500" /></div>
-                                            <span className="text-sm font-medium text-gray-500">터치하여 사진 찍기/선택</span>
-                                        </>
-                                    )}
-                                    <input type="file" ref={fileInputRef} onChange={handleImageChange} accept="image/*" className="hidden" />
-                                    {image && <div className="absolute top-2 right-2 bg-black/50 rounded-full p-1.5 z-10" onClick={(e) => { e.stopPropagation(); setImage(null); }}><IconX size={14} className="text-white" /></div>}
-                                </div>
-                            </div>
-                            <button type="submit" disabled={isSubmitting} className="w-full py-4 rounded-xl font-bold text-white bg-orange-500 hover:bg-orange-600 shadow-md active:scale-[0.98] transition-all">{isSubmitting ? '저장 중...' : '기록 저장 완료'}</button>
+                                <div onClick={() => fileInputRef.current?.click()} className="relative w-full h-40 bg-gray-50 border-2 border-dashed border-gray-300 rounded-xl flex flex-col items-center justify-center cursor-pointer hover:bg-orange-50 hover:border-orange-300 overflow-hidden group">{image ? <><img src={image} alt="Preview" className="w-full h-full object-cover" /><div className="absolute inset-0 bg-black/20 group-hover:bg-black/40 flex items-center justify-center"><p className="text-white font-medium opacity-0 group-hover:opacity-100">사진 변경하기</p></div></> : <><div className="w-12 h-12 bg-orange-100 rounded-full flex items-center justify-center mb-2"><IconCamera size={24} className="text-orange-500" /></div><span className="text-sm font-medium text-gray-500">터치하여 사진 찍기/선택</span></>}<input type="file" ref={fileInputRef} onChange={handleImageChange} accept="image/*" className="hidden" />{image && <div className="absolute top-2 right-2 bg-black/50 rounded-full p-1.5 z-10" onClick={(e) => { e.stopPropagation(); setImage(null); }}><IconX size={14} className="text-white" /></div>}</div></div>
+                                <button type="submit" disabled={isSubmitting} className="w-full py-4 rounded-xl font-bold text-white bg-orange-500 hover:bg-orange-600 shadow-md active:scale-[0.98] transition-all">
+                                    {isSubmitting ? '저장 중...' : (initialData ? '수정 완료' : '기록 저장 완료')}
+                                </button>
                         </form>
                     </div>
                 </div>
             );
         };
 
-        // --- 메인 App 컴포넌트 ---
         const App = () => {
-            const [user, setUser] = useState(null);
-            const [reviews, setReviews] = useState([]);
-            const [loading, setLoading] = useState(false);
-            const [isSubmitting, setIsSubmitting] = useState(false);
-            const [permissionError, setPermissionError] = useState(false); // 권한 오류 상태 추가
-            
-            const [accountId, setAccountId] = useState(() => {
-                if (typeof window !== 'undefined') {
-                    const params = new URLSearchParams(window.location.search);
-                    const urlId = params.get('id');
-                    if (urlId) return urlId;
-                }
-                return localStorage.getItem("food_app_account_id") || null;
+            const [reviews, setReviews] = useState(() => {
+                const saved = localStorage.getItem('my_food_reviews');
+                return saved ? JSON.parse(saved) : [];
             });
             const [activeTab, setActiveTab] = useState("home");
             const [isModalOpen, setIsModalOpen] = useState(false);
+            const [isDataModalOpen, setIsDataModalOpen] = useState(false);
+            const [isSubmitting, setIsSubmitting] = useState(false);
+            const [editingReview, setEditingReview] = useState(null);
 
-            useEffect(() => {
-                if (!auth) return;
-                auth.signInAnonymously().catch(console.error);
-                return auth.onAuthStateChanged(setUser);
-            }, []);
+            // 알림 및 확인 모달 상태
+            const [alertState, setAlertState] = useState({ isOpen: false, message: '' });
+            const [confirmState, setConfirmState] = useState({ isOpen: false, title: '', message: '', onConfirm: null, isDangerous: false });
 
-            const updateUrl = (id) => {
-                // 미리보기 등 일부 환경에서 pushState가 보안 에러를 발생시킬 수 있음
-                // 이를 try-catch로 감싸서 에러가 나도 앱이 멈추지 않도록 함
-                try {
-                    if (typeof window !== 'undefined') {
-                        const newUrl = id 
-                            ? `${window.location.pathname}?id=${id}` 
-                            : window.location.pathname;
-                        window.history.pushState({ path: newUrl }, '', newUrl);
-                    }
-                } catch (e) {
-                    // console.warn("URL 업데이트 실패(미리보기 환경 등):", e);
-                }
+            const showAlert = (message) => {
+                setAlertState({ isOpen: true, message });
             };
 
-            const handleLogin = (id) => {
-                setAccountId(id);
-                localStorage.setItem("food_app_account_id", id);
-                updateUrl(id);
-                setLoading(true);
-            };
-
-            const handleLogout = () => {
-                if (confirm("로그아웃 하시겠습니까?")) {
-                    setAccountId(null);
-                    localStorage.removeItem("food_app_account_id");
-                    updateUrl(null);
-                    setReviews([]);
-                }
+            const showConfirm = (title, message, onConfirm, isDangerous = false) => {
+                setConfirmState({ isOpen: true, title, message, onConfirm, isDangerous });
             };
 
             useEffect(() => {
-                if (!db || !user || !accountId) { setLoading(false); return; }
-                setLoading(true);
-                setPermissionError(false);
+                localStorage.setItem('my_food_reviews', JSON.stringify(reviews));
+            }, [reviews]);
 
-                // 모든 공개 데이터를 가져온 후 클라이언트에서 필터링
-                const unsubscribe = db.collection('public_reviews').orderBy('createdAt', 'desc').onSnapshot(snapshot => {
-                    const allReviews = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-                    const myReviews = allReviews.filter(review => review.accountId === accountId);
-                    setReviews(myReviews);
-                    setLoading(false);
-                }, error => {
-                    console.error("Snapshot Error:", error);
-                    // 권한 오류(permission-denied) 발생 시 사용자에게 알림
-                    if (error.code === 'permission-denied') {
-                        setPermissionError(true);
-                    }
-                    setLoading(false);
-                });
-                return () => unsubscribe();
-            }, [user, accountId]);
-
-            const handleAddReview = async (data) => {
-                if (!db || !user || !accountId) return;
+            const handleSaveReview = (data) => {
                 setIsSubmitting(true);
-                try {
-                    await db.collection('public_reviews').add({
-                        ...data,
-                        accountId: accountId,
-                        authorUid: user.uid,
-                        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-                    });
-                    setIsModalOpen(false);
-                } catch (error) {
-                    console.error("Error:", error);
-                    if (error.code === 'permission-denied') {
-                        alert("데이터베이스 권한이 없습니다. Firebase 콘솔에서 규칙을 수정해주세요.");
-                    } else {
-                        alert("오류가 발생했습니다.");
-                    }
-                } finally {
-                    setIsSubmitting(false);
+                if (editingReview) {
+                    const updatedReviews = reviews.map(r => r.id === editingReview.id ? { ...r, ...data } : r);
+                    setReviews(updatedReviews);
+                } else {
+                    const newReview = { id: Date.now().toString(), ...data, createdAt: new Date().toISOString() };
+                    setReviews([newReview, ...reviews]);
                 }
+                setIsModalOpen(false);
+                setEditingReview(null);
+                setIsSubmitting(false);
             };
 
-            const handleDelete = async (id) => {
-                if (!db || !user || !accountId || !window.confirm("삭제하시겠습니까?")) return;
-                try {
-                    await db.collection('public_reviews').doc(id).delete();
-                } catch (error) {
-                    console.error("Error:", error);
-                }
+            const handleEditClick = (review) => {
+                setEditingReview(review); 
+                setIsModalOpen(true);
             };
 
-            const formatDate = (timestamp) => {
-                if (!timestamp) return "";
-                const date = timestamp.toDate ? timestamp.toDate() : new Date(timestamp);
+            const handleDelete = (id) => {
+                showConfirm(
+                    "기록 삭제",
+                    "정말 이 맛집 기록을 삭제하시겠습니까?\n삭제 후에는 되돌릴 수 없습니다.",
+                    () => {
+                        setReviews(prevReviews => prevReviews.filter(r => r.id !== id));
+                        setConfirmState(prev => ({ ...prev, isOpen: false }));
+                    },
+                    true
+                );
+            };
+
+            const handleCloseModal = () => {
+                setIsModalOpen(false);
+                setEditingReview(null);
+            };
+
+            const formatDate = (dateString) => {
+                if (!dateString) return "";
+                const date = new Date(dateString);
                 return new Intl.DateTimeFormat('ko-KR', { month: 'numeric', day: 'numeric' }).format(date);
             };
 
             const rankedReviews = useMemo(() => [...reviews].sort((a, b) => b.rating - a.rating), [reviews]);
 
-            // Firebase가 초기화되지 않았을 때 안내 화면 표시
-            if (!auth || !db) {
-                return (
-                    <div className="min-h-screen flex flex-col items-center justify-center bg-gray-50 text-gray-600 p-6 text-center">
-                        <div className="bg-red-100 p-4 rounded-full mb-4">
-                            <IconLock size={40} className="text-red-500" />
-                        </div>
-                        <h2 className="text-xl font-bold mb-2">Firebase 설정이 필요합니다</h2>
-                        <p className="max-w-md">
-                            이 코드를 실행하려면 <code>index.html</code> 파일 내부의 
-                            <code>firebaseConfig</code> 부분에 실제 Firebase 프로젝트 키를 입력해야 합니다.
-                        </p>
-                    </div>
-                );
-            }
-
-            if (!accountId) return <LoginScreen onLogin={handleLogin} />;
-            
-            // 권한 오류 화면 표시
-            if (permissionError) {
-                return (
-                    <div className="min-h-screen flex flex-col items-center justify-center bg-gray-50 text-gray-800 p-6 text-center space-y-4">
-                         <div className="bg-red-100 p-4 rounded-full mb-2">
-                            <IconAlert size={40} className="text-red-500" />
-                        </div>
-                        <h2 className="text-xl font-bold">데이터베이스 권한 오류</h2>
-                        <p className="max-w-md text-gray-600">
-                            Firebase 데이터베이스에 접근할 수 없습니다.<br/>
-                            Firebase 콘솔의 <strong>Firestore Database &gt; 규칙(Rules)</strong> 탭에서<br/>
-                            다음과 같이 규칙을 수정해주세요.
-                        </p>
-                        <div className="bg-gray-800 text-white p-4 rounded-lg text-left text-sm w-full max-w-sm overflow-x-auto">
-                            <code className="whitespace-pre">
-                                allow read, write: if request.auth != null;
-                            </code>
-                        </div>
-                        <p className="text-xs text-gray-500 mt-2">수정 후 약 1~2분 뒤에 다시 접속해보세요.</p>
-                        <button onClick={() => window.location.reload()} className="px-6 py-2 bg-orange-500 text-white rounded-lg font-bold hover:bg-orange-600">새로고침</button>
-                    </div>
-                );
-            }
-
-            if (loading) return <div className="min-h-screen flex flex-col items-center justify-center bg-orange-50 text-orange-500 font-bold space-y-4"><div className="animate-spin rounded-full h-12 w-12 border-b-2 border-orange-500"></div><p>맛집 데이터 불러오는 중...</p></div>;
-
             return (
                 <div className="flex justify-center bg-gray-100 min-h-screen font-sans">
                     <div className="w-full max-w-md bg-white min-h-screen relative shadow-xl flex flex-col">
-                        <header className="bg-white/80 backdrop-blur-md sticky top-0 z-20 border-b border-gray-100 px-4 py-3 flex justify-between items-center">
-                            <div className="flex items-center gap-2 text-orange-600"><IconUtensils size={24} /><h1 className="text-xl font-bold tracking-tight">맛집 노트</h1></div>
-                            <div className="flex items-center gap-2">
-                                <button onClick={handleLogout} className="p-2 text-gray-400 hover:bg-gray-100 rounded-full"><IconLogOut size={20} /></button>
-                                <button onClick={() => setIsModalOpen(true)} className="p-2 bg-orange-100 text-orange-600 rounded-full hover:bg-orange-200"><IconPlus size={20} /></button>
+                        <header className="bg-white/80 backdrop-blur-md sticky top-0 z-20 bg-white border-b border-gray-100">
+                            <div className="px-4 py-3 flex justify-between items-center">
+                                <div className="flex items-center gap-2 text-orange-600"><IconUtensils size={24} /><h1 className="text-xl font-bold tracking-tight">나만의 맛집 노트</h1></div>
+                                <div className="flex items-center gap-2">
+                                    <button onClick={() => setIsDataModalOpen(true)} className="p-2 text-gray-500 hover:bg-gray-100 rounded-full" title="데이터 관리"><IconSettings size={20} /></button>
+                                    <button onClick={() => { setEditingReview(null); setIsModalOpen(true); }} className="p-2 bg-orange-100 text-orange-600 rounded-full hover:bg-orange-200"><IconPlus size={20} /></button>
+                                </div>
+                            </div>
+                            <div className="flex w-full border-t border-gray-100">
+                                <button onClick={() => setActiveTab('home')} className={`flex-1 py-3 text-center font-bold text-sm relative transition-colors ${activeTab === 'home' ? 'text-orange-600' : 'text-gray-400'}`}>내 기록{activeTab === 'home' && <div className="absolute bottom-0 left-0 w-full h-0.5 bg-orange-500"></div>}</button>
+                                <button onClick={() => setActiveTab('ranking')} className={`flex-1 py-3 text-center font-bold text-sm relative transition-colors ${activeTab === 'ranking' ? 'text-orange-600' : 'text-gray-400'}`}>랭킹{activeTab === 'ranking' && <div className="absolute bottom-0 left-0 w-full h-0.5 bg-orange-500"></div>}</button>
                             </div>
                         </header>
-                        <main className="flex-1 overflow-y-auto pb-24 px-4 pt-4 scrollbar-hide">
+                        
+                        <main className="flex-1 overflow-y-auto px-4 pt-4 scrollbar-hide bg-gray-50">
                             {activeTab === 'home' ? (
-                                <div className="space-y-4">
-                                    {reviews.length === 0 ? (
-                                        <div className="text-center py-20 text-gray-400">
-                                            <div className="bg-gray-50 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-4"><IconUtensils size={32} className="text-gray-300" /></div>
-                                            <p className="font-medium text-gray-600">아직 기록이 없습니다.</p>
-                                        </div>
-                                    ) : (
-                                        reviews.map((review) => (
-                                            <div key={review.id} className="bg-white rounded-2xl p-5 border border-gray-100 shadow-sm hover:shadow-md transition-all relative group overflow-hidden">
-                                                <div className="flex justify-between items-start mb-2 relative z-10">
-                                                    <div className="flex-1 pr-2">
-                                                        <h3 className="font-bold text-lg text-gray-900 truncate">{review.name}</h3>
-                                                        {review.location && <div className="flex items-center text-xs text-gray-500 mt-1 truncate"><IconMapPin size={12} className="mr-1" />{review.location}</div>}
-                                                    </div>
-                                                    <div className="flex flex-col items-end"><StarRating rating={review.rating} size={16} /><span className="text-xs text-gray-400 mt-1">{formatDate(review.createdAt)}</span></div>
+                                <div className="space-y-4 pb-24">
+                                    {reviews.length === 0 ? <div className="text-center py-20 text-gray-400"><div className="bg-gray-50 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-4"><IconUtensils size={32} className="text-gray-300" /></div><p className="font-medium text-gray-600">아직 기록이 없습니다.</p></div> : reviews.map((review) => (
+                                        <div key={review.id} className="bg-white rounded-2xl p-5 border border-gray-100 shadow-sm hover:shadow-md transition-all relative group overflow-hidden">
+                                            {/* Header */}
+                                            <div className="flex justify-between items-start mb-2 relative z-10">
+                                                <div className="flex-1 pr-2">
+                                                    <h3 className="font-bold text-lg text-gray-900 truncate">{review.name}</h3>
+                                                    {review.location && <div className="flex items-center text-xs text-gray-500 mt-1 truncate"><IconMapPin size={12} className="mr-1" />{review.location}</div>}
                                                 </div>
-                                                <div className="flex gap-2 mb-3 mt-1 overflow-x-auto pb-1 scrollbar-hide relative z-10">
-                                                    {review.ratingTaste > 0 && <span className="px-2 py-1 bg-red-50 text-red-600 text-[10px] rounded-lg font-medium whitespace-nowrap">맛 ★{review.ratingTaste}</span>}
-                                                    {review.ratingPrice > 0 && <span className="px-2 py-1 bg-green-50 text-green-600 text-[10px] rounded-lg font-medium whitespace-nowrap">가성비 ★{review.ratingPrice}</span>}
-                                                    {review.ratingService > 0 && <span className="px-2 py-1 bg-blue-50 text-blue-600 text-[10px] rounded-lg font-medium whitespace-nowrap">서비스 ★{review.ratingService}</span>}
+                                                <div className="flex flex-col items-end">
+                                                    <StarRating rating={review.rating} size={16} />
+                                                    <span className="text-xs text-gray-400 mt-1">{formatDate(review.createdAt)}</span>
                                                 </div>
-                                                {review.memo && <div className="text-sm text-gray-600 bg-gray-50 p-3 rounded-xl leading-relaxed whitespace-pre-wrap relative z-10 mb-3">{review.memo}</div>}
-                                                {review.image && <div className="w-full h-48 rounded-xl overflow-hidden border border-gray-100 relative z-10"><img src={review.image} alt={review.name} className="w-full h-full object-cover" /></div>}
-                                                <button onClick={() => handleDelete(review.id)} className="absolute top-4 right-4 bg-white/80 backdrop-blur rounded-full p-2 text-gray-400 hover:text-red-500 shadow-sm z-20"><IconTrash size={16} /></button>
                                             </div>
-                                        ))
-                                    )}
+                                            
+                                            {/* Content */}
+                                            <div className="flex justify-between items-center mt-2 mb-3 relative z-10">
+                                                {/* Tags (Left) */}
+                                                <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide mr-2">
+                                                    {review.ratingTaste > 0 && <span className="px-2 py-1 bg-red-50 text-red-600 text-[10px] rounded-lg font-medium whitespace-nowrap flex-shrink-0">맛 ★{review.ratingTaste}</span>}
+                                                    {review.ratingPrice > 0 && <span className="px-2 py-1 bg-green-50 text-green-600 text-[10px] rounded-lg font-medium whitespace-nowrap flex-shrink-0">가성비 ★{review.ratingPrice}</span>}
+                                                    {review.ratingService > 0 && <span className="px-2 py-1 bg-blue-50 text-blue-600 text-[10px] rounded-lg font-medium whitespace-nowrap flex-shrink-0">서비스 ★{review.ratingService}</span>}
+                                                </div>
+
+                                                {/* Action Buttons (Right) - Now Inline */}
+                                                <div className="flex gap-2 flex-shrink-0">
+                                                    <button 
+                                                        onClick={(e) => { e.stopPropagation(); handleEditClick(review); }} 
+                                                        className="bg-gray-50 rounded-full p-2 text-gray-400 hover:text-blue-500 hover:bg-blue-50 transition-colors" 
+                                                        title="수정"
+                                                    >
+                                                        <IconEdit size={16} />
+                                                    </button>
+                                                    <button 
+                                                        onClick={(e) => { e.stopPropagation(); handleDelete(review.id); }} 
+                                                        className="bg-gray-50 rounded-full p-2 text-gray-400 hover:text-red-500 hover:bg-red-50 transition-colors" 
+                                                        title="삭제"
+                                                    >
+                                                        <IconTrash size={16} />
+                                                    </button>
+                                                </div>
+                                            </div>
+                                            
+                                            {review.memo && <div className="text-sm text-gray-600 bg-gray-50 p-3 rounded-xl leading-relaxed whitespace-pre-wrap relative z-10 mb-3">{review.memo}</div>}
+                                            {review.image && <div className="w-full h-48 rounded-xl overflow-hidden border border-gray-100 relative z-10"><img src={review.image} alt={review.name} className="w-full h-full object-cover" /></div>}
+                                        </div>
+                                    ))}
                                 </div>
                             ) : (
-                                <div className="space-y-4">
-                                    <div className="bg-orange-50 p-4 rounded-xl text-center mb-6 border border-orange-100">
-                                        <h2 className="text-orange-800 font-bold flex items-center justify-center gap-2"><IconTrophy size={20} className="text-orange-500" />나만의 맛집 랭킹</h2>
-                                        <p className="text-xs text-orange-600 mt-1">총점이 높은 순서대로 보여집니다</p>
-                                    </div>
+                                <div className="space-y-4 pb-24">
+                                    <div className="bg-orange-50 p-4 rounded-xl text-center mb-6 border border-orange-100"><h2 className="text-orange-800 font-bold flex items-center justify-center gap-2"><IconTrophy size={20} className="text-orange-500" />나만의 맛집 랭킹</h2><p className="text-xs text-orange-600 mt-1">총점이 높은 순서대로 보여집니다</p></div>
                                     {rankedReviews.map((review, index) => {
-                                        let rankBadgeColor = "bg-gray-100 text-gray-500";
-                                        if (index === 0) rankBadgeColor = "bg-yellow-100 text-yellow-700 border-yellow-200";
-                                        else if (index === 1) rankBadgeColor = "bg-gray-200 text-gray-700 border-gray-300";
-                                        else if (index === 2) rankBadgeColor = "bg-orange-100 text-orange-800 border-orange-200";
+                                        let rankBadgeColor = "bg-gray-100 text-gray-500"; if (index === 0) rankBadgeColor = "bg-yellow-100 text-yellow-700 border-yellow-200"; else if (index === 1) rankBadgeColor = "bg-gray-200 text-gray-700 border-gray-300"; else if (index === 2) rankBadgeColor = "bg-orange-100 text-orange-800 border-orange-200";
                                         return (
-                                            <div key={review.id} className="flex items-center bg-white p-4 rounded-2xl border border-gray-100 shadow-sm">
-                                                <div className={`w-10 h-10 flex-shrink-0 rounded-full flex items-center justify-center font-bold text-lg mr-4 border ${rankBadgeColor}`}>{index + 1}</div>
-                                                {review.image && <div className="w-12 h-12 rounded-lg overflow-hidden mr-3 flex-shrink-0 border border-gray-100"><img src={review.image} alt="" className="w-full h-full object-cover" /></div>}
-                                                <div className="flex-1 min-w-0">
-                                                    <h3 className="font-bold text-gray-900 truncate">{review.name}</h3>
-                                                    <div className="flex items-center gap-2 mt-1"><StarRating rating={review.rating} size={14} /><span className="text-sm font-bold text-orange-500">{review.rating}점</span></div>
-                                                </div>
-                                            </div>
+                                            <div key={review.id} className="flex items-center bg-white p-4 rounded-2xl border border-gray-100 shadow-sm"><div className={`w-10 h-10 flex-shrink-0 rounded-full flex items-center justify-center font-bold text-lg mr-4 border ${rankBadgeColor}`}>{index + 1}</div>{review.image && <div className="w-12 h-12 rounded-lg overflow-hidden mr-3 flex-shrink-0 border border-gray-100"><img src={review.image} alt="" className="w-full h-full object-cover" /></div>}<div className="flex-1 min-w-0"><h3 className="font-bold text-gray-900 truncate">{review.name}</h3><div className="flex items-center gap-2 mt-1"><StarRating rating={review.rating} size={14} /><span className="text-sm font-bold text-orange-500">{review.rating}점</span></div></div></div>
                                         );
                                     })}
                                 </div>
                             )}
                         </main>
-                        <nav className="absolute bottom-0 w-full bg-white border-t border-gray-100 flex justify-around items-center pb-safe pt-2 h-16 z-30 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)]">
-                            <button onClick={() => setActiveTab('home')} className={`flex flex-col items-center justify-center w-full h-full space-y-1 ${activeTab === 'home' ? 'text-orange-500' : 'text-gray-400'}`}><IconList size={24} strokeWidth={activeTab === 'home' ? 2.5 : 2} /><span className="text-[10px] font-medium">내 기록</span></button>
-                            <div className="w-px h-8 bg-gray-100"></div>
-                            <button onClick={() => setActiveTab('ranking')} className={`flex flex-col items-center justify-center w-full h-full space-y-1 ${activeTab === 'ranking' ? 'text-orange-500' : 'text-gray-400'}`}><IconTrophy size={24} strokeWidth={activeTab === 'ranking' ? 2.5 : 2} /><span className="text-[10px] font-medium">랭킹</span></button>
-                        </nav>
-                        <ReviewModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} onSubmit={handleAddReview} isSubmitting={isSubmitting} />
+                        
+                        <ReviewModal isOpen={isModalOpen} onClose={handleCloseModal} onSubmit={handleSaveReview} initialData={editingReview} isSubmitting={isSubmitting} showAlert={showAlert} />
+                        <DataSettingsModal isOpen={isDataModalOpen} onClose={() => setIsDataModalOpen(false)} reviews={reviews} setReviews={setReviews} showAlert={showAlert} showConfirm={showConfirm} />
+                        
+                        {/* 커스텀 알림 및 확인 모달 */}
+                        <AlertModal isOpen={alertState.isOpen} onClose={() => setAlertState({ ...alertState, isOpen: false })} message={alertState.message} />
+                        <ConfirmModal isOpen={confirmState.isOpen} onClose={() => setConfirmState({ ...confirmState, isOpen: false })} onConfirm={confirmState.onConfirm} title={confirmState.title} message={confirmState.message} isDangerous={confirmState.isDangerous} />
                     </div>
                 </div>
             );
